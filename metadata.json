@@ -1,0 +1,6 @@
+{
+  "name": "KeyAI",
+  "description": "Kendi API anahtarınızla Gemini veya OpenAI modellerini doğrudan kullanabileceğiniz sade ve hızlı yapay zeka sohbet uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

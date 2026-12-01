@@ -1,0 +1,66 @@
+<resources>
+    <string name="app_name">KeyAI</string>
+
+    <!-- Header & API Key Status -->
+    <string name="api_key_enter">Anahtar Gir</string>
+    <string name="api_key_active">Anahtar Aktif</string>
+    <string name="new_chat">Yeni Sohbet</string>
+    <string name="cd_new_chat">Yeni sohbet başlat</string>
+    <string name="cd_api_key_settings">API anahtarı ayarlarını aç</string>
+
+    <!-- Empty State -->
+    <string name="welcome_title">API Anahtarınla AI Kullan</string>
+    <string name="welcome_subtitle">Kendi Gemini veya OpenAI anahtarını gir, gereksiz karmaşa olmadan doğrudan sohbete başla.</string>
+    <string name="welcome_cta_enter_key">API Anahtarı Gir</string>
+    <string name="welcome_security_note">Anahtarın yalnızca bu cihazda saklanır.</string>
+    <string name="welcome_ready_hint">Hazır! Aşağıya bir soru yaz veya hızlı bir başlangıç seç:</string>
+    <string name="cd_welcome_illustration">KeyAI karşılama illüstrasyonu</string>
+
+    <!-- Starter Prompts -->
+    <string name="starter_prompt_1">Bana 3 maddede verimli çalışma tekniği öner</string>
+    <string name="starter_prompt_2">Kotlin Flow ve StateFlow farkını kısaca açıkla</string>
+    <string name="starter_prompt_3">Kısa ve etkileyici bir toplantı daveti e-postası yaz</string>
+    <string name="starter_prompt_4">Haftalık sağlıklı akşam yemeği planı oluştur</string>
+
+    <!-- Chat Input & Messages -->
+    <string name="input_placeholder_ready">Bir şeyler sor…</string>
+    <string name="input_placeholder_no_key">Başlamak için önce API anahtarı girin…</string>
+    <string name="cd_send_message">Mesaj gönder</string>
+    <string name="cd_copy_message">Yanıtı kopyala</string>
+    <string name="copied_to_clipboard">Yanıt panoya kopyalandı</string>
+    <string name="thinking_label">Yanıt hazırlanıyor…</string>
+    <string name="edit_key_action">Anahtarı Düzenle</string>
+    <string name="retry_action">Tekrar Dene</string>
+    <string name="you_label">Sen</string>
+
+    <!-- API Key Bottom Sheet -->
+    <string name="sheet_title">API Anahtarı Ayarları</string>
+    <string name="sheet_subtitle">Sağlayıcı ve model seçip kendi API anahtarını gir.</string>
+    <string name="provider_label">Sağlayıcı</string>
+    <string name="model_label">Model</string>
+    <string name="api_key_field_label">API Anahtarı</string>
+    <string name="api_key_helper">Anahtar yalnızca cihazında (DataStore) yerel olarak tutulur.</string>
+    <string name="cd_toggle_key_visibility">Anahtar görünürlüğünü değiştir</string>
+    <string name="cd_paste_key">Panodan yapıştır</string>
+    <string name="cd_copy_key">Anahtarı panoya kopyala</string>
+    <string name="cd_clear_input">Metni temizle</string>
+    <string name="paste_key_button">Yapıştır</string>
+    <string name="copy_key_button">Kopyala</string>
+    <string name="key_pasted_status">API anahtarı panodan yapıştırıldı</string>
+    <string name="key_copied_status">API anahtarı panoya kopyalandı</string>
+    <string name="clipboard_empty_status">Panoda yapıştırılacak metin bulunamadı</string>
+    <string name="save_key_button">Kaydet ve Kullan</string>
+    <string name="remove_key_button">Anahtarı Sil</string>
+    <string name="key_saved_snackbar">API anahtarı kaydedildi</string>
+    <string name="key_removed_snackbar">API anahtarı silindi</string>
+    <string name="key_required_snackbar">Devam etmek için lütfen bir API anahtarı girin</string>
+    <string name="key_empty_error">API anahtarı boş bırakılamaz</string>
+
+    <!-- Error Messages -->
+    <string name="error_no_api_key">Henüz bir API anahtarı girilmedi.</string>
+    <string name="error_invalid_key">API anahtarı geçersiz veya yetkisiz görünüyor. Anahtarını kontrol et.</string>
+    <string name="error_rate_limit">İstek limiti aşıldı veya kota doldu. Kısa süre sonra tekrar dene.</string>
+    <string name="error_network">İnternet bağlantısı kurulamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="error_empty_response">Model boş bir yanıt döndürdü. Tekrar deneyebilirsin.</string>
+    <string name="error_generic">Bir hata oluştu: %1$s</string>
+</resources>
