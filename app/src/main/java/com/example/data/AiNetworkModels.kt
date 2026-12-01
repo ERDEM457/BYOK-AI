@@ -19,6 +19,16 @@ data class GeminiGenerateResponse(val candidates: List<GeminiCandidate>? = null)
 @JsonClass(generateAdapter = true)
 data class GeminiCandidate(val content: GeminiContent? = null)
 
+@JsonClass(generateAdapter = true)
+data class GeminiModelsResponse(val models: List<GeminiModelInfo>? = null)
+
+@JsonClass(generateAdapter = true)
+data class GeminiModelInfo(
+  val name: String,
+  val displayName: String? = null,
+  val supportedGenerationMethods: List<String>? = null,
+)
+
 // --- OpenAI API DTOs ---
 
 @JsonClass(generateAdapter = true)

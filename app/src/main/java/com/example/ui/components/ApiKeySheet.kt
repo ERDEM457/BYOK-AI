@@ -30,9 +30,11 @@ import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -66,6 +68,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ApiSettings
+import com.example.model.AiModelOption
 import com.example.model.AiProvider
 import com.example.ui.theme.JetBrainsMonoFontFamily
 
@@ -73,6 +76,9 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 @Composable
 fun ApiKeySheet(
   currentSettings: ApiSettings,
+  availableModels: List<AiModelOption>,
+  isRefreshingModels: Boolean,
+  onRefreshModels: (apiKey: String, provider: AiProvider) -> Unit,
   onDismiss: () -> Unit,
   onSave: (apiKey: String, provider: AiProvider, model: String) -> Unit,
   onRemoveKey: () -> Unit,
@@ -89,6 +95,18 @@ fun ApiKeySheet(
   var isKeyVisible by remember { mutableStateOf(false) }
   var showEmptyError by remember { mutableStateOf(false) }
   var clipboardFeedback by remember { mutableStateOf<String?>(null) }
+
+  val displayedModels =
+    if (selectedProvider == AiProvider.GEMINI) {
+      val geminiList =
+        availableModels.filter { it.id.startsWith("gemini", ignoreCase = true) }.ifEmpty {
+          selectedProvider.models
+        }
+      if (geminiList.any { it.id == selectedModel }) geminiList
+      else listOf(AiModelOption(selectedModel, AiProvider.formatModelDisplayName(selectedModel))) + geminiList
+    } else {
+      selectedProvider.models
+    }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -144,6 +162,7 @@ fun ApiKeySheet(
               if (provider.models.none { it.id == selectedModel }) {
                 selectedModel = provider.defaultModel
               }
+              onRefreshModels(apiKeyInput, provider)
             },
             shape = SegmentedButtonDefaults.itemShape(index = index, count = AiProvider.entries.size),
             modifier = Modifier.testTag("provider_chip_${provider.name}"),
@@ -153,19 +172,46 @@ fun ApiKeySheet(
         }
       }
 
-      Spacer(modifier = Modifier.height(18.dp))
-      Text(
-        text = stringResource(R.string.model_label),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-      Spacer(modifier = Modifier.height(8.dp))
+      Spacer(modifier = Modifier.height(14.dp))
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Text(
+          text = stringResource(R.string.model_label),
+          style = MaterialTheme.typography.labelLarge,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (selectedProvider == AiProvider.GEMINI) {
+          IconButton(
+            onClick = { onRefreshModels(apiKeyInput, selectedProvider) },
+            enabled = !isRefreshingModels && apiKeyInput.isNotBlank(),
+            modifier = Modifier.size(48.dp).testTag("refresh_models_button"),
+          ) {
+            if (isRefreshingModels) {
+              CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+              )
+            } else {
+              Icon(
+                imageVector = Icons.Outlined.Refresh,
+                contentDescription = stringResource(R.string.cd_refresh_models),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+              )
+            }
+          }
+        }
+      }
+      Spacer(modifier = Modifier.height(4.dp))
 
       FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
-        selectedProvider.models.forEach { option ->
+        displayedModels.forEach { option ->
           val selected = selectedModel == option.id
           FilterChip(
             selected = selected,
@@ -306,6 +352,7 @@ fun ApiKeySheet(
               apiKeyInput = clipText
               showEmptyError = false
               clipboardFeedback = context.getString(R.string.key_pasted_status)
+              onRefreshModels(clipText, selectedProvider)
             } else {
               clipboardFeedback = context.getString(R.string.clipboard_empty_status)
             }

@@ -38,6 +38,7 @@
     <string name="sheet_subtitle">Sağlayıcı ve model seçip kendi API anahtarını gir.</string>
     <string name="provider_label">Sağlayıcı</string>
     <string name="model_label">Model</string>
+    <string name="cd_refresh_models">Mevcut modelleri getir</string>
     <string name="api_key_field_label">API Anahtarı</string>
     <string name="api_key_helper">Anahtar yalnızca cihazında (DataStore) yerel olarak tutulur.</string>
     <string name="cd_toggle_key_visibility">Anahtar görünürlüğünü değiştir</string>

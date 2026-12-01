@@ -38,31 +38,36 @@ class SettingsRepository(private val context: Context) {
     val MODEL = stringPreferencesKey("model")
   }
 
+  private val deprecatedGeminiModels =
+    setOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash")
+
   val settingsFlow: Flow<ApiSettings> =
     context.settingsDataStore.data.map { prefs ->
       val provider = AiProvider.fromName(prefs[Keys.PROVIDER])
-      val savedModel = prefs[Keys.MODEL]
-      val validModel =
-        if (savedModel != null && provider.models.any { it.id == savedModel }) {
-          savedModel
-        } else {
-          provider.defaultModel
+      val savedModel = prefs[Keys.MODEL]?.trim().orEmpty()
+      val resolvedModel =
+        when {
+          savedModel.isEmpty() -> provider.defaultModel
+          provider == AiProvider.GEMINI && savedModel in deprecatedGeminiModels ->
+            provider.defaultModel
+          provider == AiProvider.OPENAI && provider.models.none { it.id == savedModel } ->
+            provider.defaultModel
+          else -> savedModel
         }
       ApiSettings(
         apiKey = prefs[Keys.API_KEY].orEmpty(),
         provider = provider,
-        model = validModel,
+        model = resolvedModel,
       )
     }
 
   suspend fun saveSettings(apiKey: String, provider: AiProvider, model: String) {
     val cleanKey = apiKey.trim()
-    val validModel =
-      if (provider.models.any { it.id == model }) model else provider.defaultModel
+    val cleanModel = model.trim().ifEmpty { provider.defaultModel }
     context.settingsDataStore.edit { prefs ->
       prefs[Keys.API_KEY] = cleanKey
       prefs[Keys.PROVIDER] = provider.name
-      prefs[Keys.MODEL] = validModel
+      prefs[Keys.MODEL] = cleanModel
     }
   }
 

@@ -2,6 +2,7 @@ package com.example.data
 
 import android.content.Context
 import com.example.R
+import com.example.model.AiModelOption
 import com.example.model.AiProvider
 import com.example.model.ChatMessage
 import com.example.model.MessageRole
@@ -22,6 +23,49 @@ class AiRepository(
   private val openAiService: OpenAiApiService = AiNetworkClient.openAiService,
 ) {
   private val errorAdapter by lazy { AiNetworkClient.moshi.adapter(ApiErrorEnvelope::class.java) }
+
+  suspend fun fetchAvailableModels(apiKey: String, provider: AiProvider): List<AiModelOption> =
+    withContext(Dispatchers.IO) {
+      if (provider != AiProvider.GEMINI || apiKey.isBlank()) {
+        return@withContext provider.models
+      }
+      return@withContext runCatching {
+          val response = geminiService.listModels(apiKey = apiKey.trim())
+          if (!response.isSuccessful) return@runCatching provider.models
+          val remoteModels =
+            response.body()
+              ?.models
+              .orEmpty()
+              .filter { info ->
+                val methods = info.supportedGenerationMethods.orEmpty()
+                val id = info.name.removePrefix("models/")
+                "generateContent" in methods &&
+                  id.startsWith("gemini", ignoreCase = true) &&
+                  !id.contains("embedding", ignoreCase = true) &&
+                  !id.contains("image", ignoreCase = true) &&
+                  !id.contains("tts", ignoreCase = true) &&
+                  !id.contains("robotics", ignoreCase = true)
+              }
+              .map { info ->
+                val id = info.name.removePrefix("models/")
+                val label = info.displayName?.takeIf { it.isNotBlank() } ?: AiProvider.formatModelDisplayName(id)
+                AiModelOption(id = id, label = label)
+              }
+          if (remoteModels.isEmpty()) {
+            provider.models
+          } else {
+            val defaultId = provider.defaultModel
+            val sorted =
+              remoteModels.sortedWith(
+                compareByDescending<AiModelOption> { it.id == defaultId }
+                  .thenByDescending { it.id.contains("flash", ignoreCase = true) }
+                  .thenByDescending { it.id }
+              )
+            sorted.take(8)
+          }
+        }
+        .getOrDefault(provider.models)
+    }
 
   suspend fun sendChat(
     apiKey: String,
@@ -67,9 +111,10 @@ class AiRepository(
         )
       }
 
+    val cleanModel = model.removePrefix("models/")
     val response =
       geminiService.generateContent(
-        model = model,
+        model = cleanModel,
         apiKey = apiKey,
         request = GeminiGenerateRequest(contents = contents),
       )

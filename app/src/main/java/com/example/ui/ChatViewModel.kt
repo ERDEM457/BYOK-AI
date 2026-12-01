@@ -7,6 +7,7 @@ import com.example.data.AiRepository
 import com.example.data.AiResponseResult
 import com.example.data.ApiSettings
 import com.example.data.SettingsRepository
+import com.example.model.AiModelOption
 import com.example.model.AiProvider
 import com.example.model.ChatMessage
 import com.example.model.MessageRole
@@ -27,6 +28,8 @@ data class ChatUiState(
   val promptInput: String = "",
   val isLoading: Boolean = false,
   val isKeySheetVisible: Boolean = false,
+  val availableModels: List<AiModelOption> = AiProvider.GEMINI.models,
+  val isRefreshingModels: Boolean = false,
 )
 
 sealed interface ChatUiEvent {
@@ -42,6 +45,8 @@ class ChatViewModel(
   private val promptInputFlow = MutableStateFlow("")
   private val isLoadingFlow = MutableStateFlow(false)
   private val isKeySheetVisibleFlow = MutableStateFlow(false)
+  private val availableModelsFlow = MutableStateFlow(AiProvider.GEMINI.models)
+  private val isRefreshingModelsFlow = MutableStateFlow(false)
 
   private val _events = MutableSharedFlow<ChatUiEvent>()
   val events: SharedFlow<ChatUiEvent> = _events.asSharedFlow()
@@ -53,13 +58,26 @@ class ChatViewModel(
         promptInputFlow,
         isLoadingFlow,
         isKeySheetVisibleFlow,
-      ) { settings, messages, promptInput, isLoading, isSheetVisible ->
+        availableModelsFlow,
+        isRefreshingModelsFlow,
+      ) { values ->
+        val settings = values[0] as ApiSettings
+        val messages = values[1] as List<ChatMessage>
+        val promptInput = values[2] as String
+        val isLoading = values[3] as Boolean
+        val isSheetVisible = values[4] as Boolean
+        @Suppress("UNCHECKED_CAST")
+        val models = values[5] as List<AiModelOption>
+        val isRefreshingModels = values[6] as Boolean
+
         ChatUiState(
           settings = settings,
           messages = messages,
           promptInput = promptInput,
           isLoading = isLoading,
           isKeySheetVisible = isSheetVisible,
+          availableModels = models,
+          isRefreshingModels = isRefreshingModels,
         )
       }
       .stateIn(
@@ -73,11 +91,33 @@ class ChatViewModel(
   }
 
   fun openKeySheet() {
+    val current = uiState.value.settings
+    availableModelsFlow.value = current.provider.models
     isKeySheetVisibleFlow.value = true
+    if (current.hasApiKey && current.provider == AiProvider.GEMINI) {
+      refreshModels(current.apiKey, current.provider)
+    }
   }
 
   fun closeKeySheet() {
     isKeySheetVisibleFlow.value = false
+  }
+
+  fun refreshModels(apiKey: String, provider: AiProvider) {
+    if (provider != AiProvider.GEMINI) {
+      availableModelsFlow.value = provider.models
+      return
+    }
+    if (apiKey.isBlank()) {
+      availableModelsFlow.value = provider.models
+      return
+    }
+    viewModelScope.launch {
+      isRefreshingModelsFlow.value = true
+      val fetched = aiRepository.fetchAvailableModels(apiKey, provider)
+      availableModelsFlow.value = fetched
+      isRefreshingModelsFlow.value = false
+    }
   }
 
   fun saveApiKeySettings(apiKey: String, provider: AiProvider, model: String, snackbarResId: Int) {
@@ -106,7 +146,7 @@ class ChatViewModel(
       if (overridePrompt != null) {
         promptInputFlow.value = overridePrompt
       }
-      isKeySheetVisibleFlow.value = true
+      openKeySheet()
       viewModelScope.launch { _events.emit(ChatUiEvent.ShowSnackbar(missingKeySnackbarResId)) }
       return
     }
@@ -116,8 +156,7 @@ class ChatViewModel(
     }
 
     val userMessage = ChatMessage(role = MessageRole.USER, text = textToSend)
-    val updatedHistory =
-      messagesFlow.value.filterNot { it.isError } + userMessage
+    val updatedHistory = messagesFlow.value.filterNot { it.isError } + userMessage
     messagesFlow.value = updatedHistory
 
     executeCompletion(history = updatedHistory, settings = currentState.settings)
@@ -127,13 +166,12 @@ class ChatViewModel(
     if (isLoadingFlow.value) return
     val currentState = uiState.value
     if (!currentState.settings.hasApiKey) {
-      isKeySheetVisibleFlow.value = true
+      openKeySheet()
       viewModelScope.launch { _events.emit(ChatUiEvent.ShowSnackbar(missingKeySnackbarResId)) }
       return
     }
 
-    val historyWithoutTrailingError =
-      messagesFlow.value.dropLastWhile { it.isError }
+    val historyWithoutTrailingError = messagesFlow.value.dropLastWhile { it.isError }
     if (historyWithoutTrailingError.none { it.role == MessageRole.USER }) return
 
     messagesFlow.value = historyWithoutTrailingError

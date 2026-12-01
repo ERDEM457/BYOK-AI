@@ -188,6 +188,9 @@ fun ChatScreen(viewModel: ChatViewModel) {
   if (uiState.isKeySheetVisible) {
     ApiKeySheet(
       currentSettings = uiState.settings,
+      availableModels = uiState.availableModels,
+      isRefreshingModels = uiState.isRefreshingModels,
+      onRefreshModels = viewModel::refreshModels,
       onDismiss = viewModel::closeKeySheet,
       onSave = { apiKey, provider, model ->
         viewModel.saveApiKeySettings(

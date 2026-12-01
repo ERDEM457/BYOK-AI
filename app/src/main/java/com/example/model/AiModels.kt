@@ -11,12 +11,10 @@ enum class AiProvider(
   GEMINI(
     displayName = "Gemini",
     keyHint = "AIzaSy...",
-    defaultModel = "gemini-2.5-flash",
+    defaultModel = "gemini-3.8-flash",
     models =
       listOf(
-        AiModelOption(id = "gemini-2.5-flash", label = "Gemini 2.5 Flash"),
-        AiModelOption(id = "gemini-2.5-pro", label = "Gemini 2.5 Pro"),
-        AiModelOption(id = "gemini-2.0-flash", label = "Gemini 2.0 Flash"),
+        AiModelOption(id = "gemini-3.8-flash", label = "Gemini 3.8 Flash"),
       ),
   ),
   OPENAI(
@@ -31,12 +29,27 @@ enum class AiProvider(
   );
 
   fun labelForModel(modelId: String): String {
-    return models.firstOrNull { it.id == modelId }?.label ?: modelId
+    return models.firstOrNull { it.id == modelId }?.label ?: formatModelDisplayName(modelId)
   }
 
   companion object {
     fun fromName(name: String?): AiProvider {
       return entries.firstOrNull { it.name == name } ?: GEMINI
+    }
+
+    fun formatModelDisplayName(modelId: String): String {
+      return modelId
+        .removePrefix("models/")
+        .split("-")
+        .joinToString(" ") { part ->
+          when {
+            part.equals("gpt", ignoreCase = true) -> "GPT"
+            part.equals("mini", ignoreCase = true) -> "mini"
+            part.firstOrNull()?.isLetter() == true ->
+              part.replaceFirstChar { it.uppercaseChar() }
+            else -> part
+          }
+        }
     }
   }
 }
